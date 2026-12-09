@@ -1,5 +1,5 @@
 // Service worker de Agenda MULI: abre sin internet y se actualiza solo.
-const CACHE = 'agenda-muli-v1';
+const CACHE = 'agenda-muli-v2';
 const BASE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
