@@ -2,7 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10161e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda MULI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
 <title>Centro de Mando (sin conexión)</title>
 <meta name="claude:search" content="Administrador personal de tareas y agenda al estilo ClickUp, organizado por espacios de trabajo con colores propios. Se anotan temas en una bandeja de entrada, se crean tareas con subtareas, comentarios, etiquetas, repetición, prioridad y responsable, en lista o tablero, y se comparten por WhatsApp. Incluye agenda semanal con Google Calendar y un tablero de análisis con gráficas de productividad, cumplimiento y carga de trabajo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1523,5 +1532,6 @@ renderSide();
 })();
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
