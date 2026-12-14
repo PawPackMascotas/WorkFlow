@@ -1,5 +1,5 @@
 // Service worker de Agenda MULI: abre sin internet y se actualiza solo.
-const CACHE = 'agenda-muli-v7';
+const CACHE = 'agenda-muli-v8';
 const BASE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,10 +19,11 @@ self.addEventListener('fetch', e => {
   const isPage = req.mode === 'navigate';
   const isFont = url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   if (url.origin !== location.origin && !isFont) return;
+  if (url.searchParams.has('nocache')) return; // revisión de versión: siempre a internet
 
   if (isPage) {
     // Primero internet (para ver siempre la versión nueva); sin internet, la copia guardada.
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put('./index.html', copy));
       return res;

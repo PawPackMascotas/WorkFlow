@@ -607,7 +607,8 @@ function settingsModal(){const p=themePref();const o=(k,n,d,c)=>`<button type="b
  <label class="cfgr"><span>Preguntarme por mis tareas<small>Con horario: 5 min después de la hora de fin. Sin horario: en la revisión del día.</small></span><input type="checkbox" id="cfg-on"${cfg().on?' checked':''}></label>
  <label class="cfgr"><span>Hora de la revisión del día<small>Para las tareas sin horario: ¿terminada o se reagenda?</small></span><input type="time" id="cfg-hr" value="${esc(cfg().hr)}"></label>
  <label class="cfgr"><span>Preguntar si requiere seguimiento<small>Al terminar una tarea: ¿se cierra o se abre otra tarea para lo que sigue?</small></span><input type="checkbox" id="cfg-fu"${cfg().fu?' checked':''}></label>
- <div class="cfgr"><span>Revisar ahora<small>${dueDaily().length} tarea${dueDaily().length===1?'':'s'} de hoy o vencidas por revisar</small></span><button type="button" class="btn sm" data-revnow>Revisar ahora</button></div></div></div>
+ <div class="cfgr"><span>Revisar ahora<small>${dueDaily().length} tarea${dueDaily().length===1?'':'s'} de hoy o vencidas por revisar</small></span><button type="button" class="btn sm" data-revnow>Revisar ahora</button></div></div>
+ <p class="hint" style="margin:0;font-size:12px">Versión de la app: ${esc(typeof APP_V==='string'?APP_V:'?')}</p></div>
  <div class="mf"><span class="sp"></span><button type="button" class="btn pri" data-close>Listo</button></div>`,'#ea580c')}
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const DK={'#ea580c':'#e87a25','#9f1239':'#e23a6a','#0d9488':'#0fa898','#0f766e':'#0fa898','#4338ca':'#8790f6','#64748b':'#94a3b8'};
@@ -1714,6 +1715,20 @@ const bootApp=async()=>{
 startLogin();
 }
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+<script>
+/* Actualización automática: si hay una versión nueva publicada, la app se recarga sola. */
+const APP_V='2026-12-14-v8';
+(function(){
+ if(location.protocol!=='https:')return;
+ let pend=false;
+ const busy=()=>{const a=document.activeElement;return document.getElementById('ov')?.classList.contains('show')||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='q')};
+ const reload=()=>{if(busy()){pend=true;return}location.reload()};
+ async function check(){try{const r=await fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);if(m&&m[1]!==APP_V)reload()}catch(e){}}
+ setTimeout(check,4000);setInterval(()=>{if(pend)reload();else check()},120000);
+ setInterval(()=>{if(pend&&!busy())location.reload()},15000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
+})();
+</script>
 </body>
 </html>
