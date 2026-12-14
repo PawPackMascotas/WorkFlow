@@ -283,6 +283,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:8px}
 .mb{padding:8px 22px 6px;display:grid;gap:14px}
 .mf{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 20px;border-top:1px solid var(--line);margin-top:10px}
 .mf .sp{flex:1}
+.mf>.btn.pri:last-child{margin-left:auto}
 .x{border:0;background:none;width:40px;height:40px;border-radius:10px;color:var(--mut)}
 .x:hover{background:var(--soft)}
 label{display:grid;gap:5px;font-size:13px;color:var(--mut);font-weight:500}
@@ -519,6 +520,39 @@ textarea{min-height:80px;resize:vertical}
 @media(max-width:900px){.two,.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 auto 0 0;width:min(290px,86vw);z-index:15;transform:translateX(-102%);transition:transform .2s}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}.menu{display:grid}.search input{width:110px}.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ev{grid-template-columns:66px minmax(0,1fr);gap:10px}.ev .hr{font-size:17px}.day b{font-size:18px}.day{min-height:64px}.fig{min-height:230px}.hb{grid-template-columns:minmax(70px,96px) minmax(0,1fr) auto}}
 @media(max-width:600px){.kpi:last-child:nth-child(odd){grid-column:1/-1}.vb .c .xl{font-size:11px}}
+/* celular: que toda la pantalla se desplace y el encabezado no ocupe media pantalla */
+@media(max-width:760px){
+.main{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.content{flex:none;overflow:visible;padding:16px 14px 96px}
+.top{padding:10px 14px 12px;gap:10px;flex-wrap:wrap}
+.top .menu{width:40px;height:40px;flex:none}
+.ttl{flex:1 1 0;min-width:0;margin-right:0;gap:10px}
+.ttl>div:last-child{min-width:0}
+.ttl .sq{width:32px;height:32px;border-radius:9px;font-size:13px;flex:none}
+.ttl .sq svg{width:16px;height:16px}
+.ttl h1{font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttl p{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .acts{width:100%;flex-wrap:wrap;gap:8px}
+.top .search{flex:1 1 100px;min-width:0}
+.top .search input,.search input{width:100%;min-width:0}
+.top .acts .btn.wa,.top .acts [data-invite],.top .acts [data-editspace]{font-size:0;gap:0;padding:0;width:40px;justify-content:center;flex:none}
+.top .acts .btn.pri{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;min-height:52px;padding:0 20px;border-radius:999px;font-size:15px;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.vtabs{padding:0 8px;position:sticky;top:0;z-index:6;background:var(--bg)}
+.vtabs button{padding-left:10px;padding-right:10px}
+.fbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:0 14px 2px}
+.fbar::-webkit-scrollbar{display:none}
+.fbar>*{flex:none}
+.row{flex-wrap:wrap;align-items:flex-start;gap:6px 12px;padding:12px}
+.row>.chk{flex:none;margin-top:1px}
+.row>.rt{flex:1 1 calc(100% - 40px);min-width:0}
+.row>.rt+*{margin-left:auto}
+.row .mv{max-width:130px}
+.quick input,.capture input{min-width:0}
+.tgrid,.fgrid,.spaces,.team{grid-template-columns:minmax(0,1fr)}
+.pcard .pst{grid-template-columns:repeat(4,minmax(0,1fr))}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+.ov{padding:12px 10px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .login{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--soft);color:var(--ink);padding:20px}
@@ -770,8 +804,8 @@ function viewSpace(sp){
  const all=S.tasks.filter(t=>t.sp===sp.id&&match(t));
  const ts=all.filter(t=>inFolder(t,sp)).sort(sortT);
  const cf=fds.find(f=>f.id===S.fd);
- const acts=`${searchBox()}<a class="btn wa" href="${esc(wa(waList(sp)))}" target="_blank" rel="noopener">${IC.wa}Compartir lista</a>
- ${ME.owner?`<button class="btn" data-invite="${esc(sp.id)}">${IC.users}Invitar</button><button class="btn" data-editspace="${esc(sp.id)}">Editar</button>`:''}
+ const acts=`${searchBox()}<a class="btn wa" href="${esc(wa(waList(sp)))}" target="_blank" rel="noopener" title="Compartir lista por WhatsApp" aria-label="Compartir lista por WhatsApp">${IC.wa}Compartir lista</a>
+ ${ME.owner?`<button class="btn" data-invite="${esc(sp.id)}" title="Invitar" aria-label="Invitar">${IC.users}Invitar</button><button class="btn" data-editspace="${esc(sp.id)}" title="Editar espacio" aria-label="Editar espacio">${IC.edit}Editar</button>`:''}
  <button class="btn pri" data-new="${esc(sp.id)}" data-nfd="${esc(cf?cf.id:'')}">${IC.plus}Nueva tarea</button>`;
  const tabs=`<nav class="vtabs" style="--sc:${c}" aria-label="Vistas">${VIEWS.map(([k,n,i])=>`<button class="${S.mode===k?'on':''}" data-mode="${k}">${i}${n}</button>`).join('')}</nav>`;
  const fbar=S.mode!=='overview'&&fds.length?`<div class="fbar">${IC.folder}<span>Carpeta:</span><button class="chip${!S.fd?' on':''}" data-fd="">Todas</button>${fds.map(f=>`<button class="chip${S.fd===f.id?' on':''}" data-fd="${esc(f.id)}">${esc(f.name)}</button>`).join('')}${all.some(t=>!fds.some(f=>f.id===t.fd))?`<button class="chip${S.fd==='__none'?' on':''}" data-fd="__none">Sin carpeta</button>`:''}</div>`:'';
@@ -911,7 +945,7 @@ function viewShared(){
  const tabs=`<nav class="vtabs" style="--sc:${SHC}" aria-label="Vistas">${VIEWS.map(([k,n,i])=>`<button class="${S.mode===k?'on':''}" data-mode="${k}">${i}${n}</button>`).join('')}</nav>`;
  const hsub=pid?'Filtrando por '+pname(pid):mine?'Solo las asignadas a ti':'Se ven aquí y también en su propio espacio';
  const open=ts.filter(t=>t.estado!=='hecho').sort(sortT),done=ts.filter(t=>t.estado==='hecho').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);
- const acts=`${searchBox()}<div class="seg"><button class="${S.cf==='todas'?'on':''}" data-cf="todas">Todas</button><button class="${mine?'on':''}" data-cf="mias">Asignadas a mí</button></div>${ME.owner?`<button class="btn" data-invite>${IC.users}Invitar</button>`:''}<button class="btn pri" data-newshared>${IC.plus}Nueva compartida</button>`;
+ const acts=`${searchBox()}<div class="seg"><button class="${S.cf==='todas'?'on':''}" data-cf="todas">Todas</button><button class="${mine?'on':''}" data-cf="mias">Asignadas a mí</button></div>${ME.owner?`<button class="btn" data-invite title="Invitar" aria-label="Invitar">${IC.users}Invitar</button>`:''}<button class="btn pri" data-newshared>${IC.plus}Nueva compartida</button>`;
  const team=S.members.map(m=>{const a=S.shr.filter(t=>(t.comp||[]).includes(m.id)),pe=a.filter(t=>t.estado!=='hecho').length,h=S.shr.filter(t=>t.doneBy===m.id).length,v=a.filter(isOver).length;
   return `<button class="mem${S.cf===m.id?' on':''}" data-cf="${esc(m.id)}">${av(m.id)}<span><b>${esc(pname(m.id))}${m.id===ME.id?' (tú)':''}</b><small>${pe} pendiente${pe===1?'':'s'} · ${h} hecha${h===1?'':'s'}${v?` · <span style="color:var(--red)">${v} vencida${v===1?'':'s'}</span>`:''}</small></span></button>`}).join('');
  const known=new Set([...spaces().map(x=>x.id),'inbox']);
@@ -1010,7 +1044,7 @@ function viewHome(){
  const semana=S.tasks.filter(t=>t.estado==='hecho'&&t.doneAt&&Date.now()-t.doneAt<7*DAY);
  const focus=[...over,...hoy,...open.filter(t=>t.prio==='u'&&t.fecha!==today()&&!isOver(t))].filter(match);
  const evs=(S.events||[]).filter(e=>e.day>=today()).slice(0,6),evHoy=(S.events||[]).filter(e=>e.day===today()).length;
- const acts=`${searchBox()}${ME.owner?`<button class="btn" data-invite>${IC.users}Invitar</button>`:''}<button class="btn pri" data-new="">${IC.plus}Nueva tarea</button>`;
+ const acts=`${searchBox()}${ME.owner?`<button class="btn" data-invite title="Invitar" aria-label="Invitar">${IC.users}Invitar</button>`:''}<button class="btn pri" data-new="">${IC.plus}Nueva tarea</button>`;
  const shOpen=S.shr.filter(t=>t.estado!=='hecho'),shMine=shOpen.filter(t=>(t.comp||[]).includes(ME.id)).length,shDone=S.shr.length-shOpen.length,shPct=avgPct(S.shr);
  const K=(k,n,l,cls='')=>`<button class="kpi${cls}" data-kpi="${k}"><b>${n}</b><span>${l}</span><span class="go">Ver cuáles</span></button>`;
  const P=perf(14);
@@ -1165,13 +1199,13 @@ function render(){
  renderSide();
  if(!S.ready)return;
  const ae=document.activeElement,fid=ae?.id,sel=fid&&ae.selectionStart!=null?[ae.selectionStart,ae.selectionEnd]:null;
- const sc=$('#main .content')?.scrollTop||0,same=render.last===S.view;
+ const sc=$('#main .content')?.scrollTop||0,msc=$('#main').scrollTop,same=render.last===S.view;
  const sp=S.spaces.find(s=>s.id===S.view);
  if(!sp&&!['agenda','bandeja','analisis','compartidas','dashboard'].includes(S.view))S.view='inicio';
  ro.disconnect();
  $('#main').innerHTML=S.view==='agenda'?viewAgenda():S.view==='bandeja'?viewInbox():S.view==='analisis'?viewAnalysis():S.view==='dashboard'?viewDash():S.view==='compartidas'?viewShared():sp?viewSpace(sp):viewHome();
  document.querySelectorAll('.fig[data-chart]').forEach(f=>ro.observe(f));
- if(same){const c=$('#main .content');if(c)c.scrollTop=sc}
+ if(same){const c=$('#main .content');if(c)c.scrollTop=sc;$('#main').scrollTop=msc}
  render.last=S.view;
  {const vt=$('.vtabs .on');if(vt){const n=vt.parentElement;n.scrollLeft=Math.max(0,vt.offsetLeft-n.clientWidth/2+vt.offsetWidth/2)}}
  if(fid&&['q','capin','quickin'].includes(fid)){const el=document.getElementById(fid);if(el){el.focus();if(sel)try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}
@@ -1468,7 +1502,8 @@ function qAct(a){const id=qmId;closeQM();const t0=S.tasks.find(x=>x.id===id);if(
 window.addEventListener('resize',closeQM);document.addEventListener('scroll',e=>{if(Date.now()-qmAt>400&&!e.target.closest?.('#qm'))closeQM()},true);
 
 /* ---------- eventos ---------- */
-const go=v=>{if(v!==S.view){S.fd='';S.selday=''}S.view=v;saveUI();$('#side').classList.remove('open');closeM();render();$('#main .content')?.scrollTo(0,0)};
+const toTop=()=>{$('#main').scrollTo(0,0);$('#main .content')?.scrollTo(0,0)};
+const go=v=>{if(v!==S.view){S.fd='';S.selday=''}S.view=v;saveUI();$('#side').classList.remove('open');closeM();render();toTop()};
 document.addEventListener('click',e=>{
  if(e.target.matches?.('[data-rvdate]')){try{e.target.showPicker()}catch(x){}}
  if(e.target.id==='qm-d'){try{e.target.showPicker()}catch(x){}return}
@@ -1488,9 +1523,9 @@ document.addEventListener('click',e=>{
  if('newspace' in d)return spaceModal({id:uid(),name:'',sub:'',color:COLORS[S.spaces.length%COLORS.length],ord:S.spaces.length+1});
  if('editspace' in d)return spaceModal({...S.spaces.find(s=>s.id===d.editspace)});
  if('invite' in d)return inviteModal(d.invite);
- if('mode' in d){S.mode=d.mode;saveUI();render();$('#main .content')?.scrollTo(0,0);return}
+ if('mode' in d){S.mode=d.mode;saveUI();render();toTop();return}
  if('fd' in d){S.fd=d.fd;return render()}
- if('gofd' in d){S.fd=d.gofd;S.mode='lista';saveUI();render();$('#main .content')?.scrollTo(0,0);return}
+ if('gofd' in d){S.fd=d.gofd;S.mode='lista';saveUI();render();toTop();return}
  if('editfd' in d){const sp=S.spaces.find(x=>x.id===S.view);return folderModal(S.view,folders(sp).find(f=>f.id===d.editfd))}
  if('newfd' in d)return folderModal(d.newfd);
  if('sugfd' in d){const sp=S.spaces.find(x=>x.id===d.sugfd);if(!sp)return;const nf=(SUGFD[sp.id]||['General','Proyectos','Seguimiento']).map((n,i)=>({id:uid(),name:n,color:FDC[i%FDC.length]}));put('spaces',{...sp,folders:[...folders(sp),...nf]});toast(nf.length+' carpetas creadas. Puedes renombrarlas o borrarlas con el lápiz.');return}
