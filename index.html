@@ -431,8 +431,9 @@ textarea{min-height:80px;resize:vertical}
 .pcard .ph2 b{display:block;font:700 16px/1.2 Manrope,sans-serif}
 .pcard .ph2 small{color:var(--mut);font-size:12.5px}
 .pcard .pst{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.pcard .pst div{padding:8px 4px;text-align:center;font-size:11.5px;color:var(--mut);border-left:1px solid var(--line)}
-.pcard .pst div:first-child{border-left:0}
+.pcard .pst button{border:0;background:none;font:inherit;cursor:pointer;padding:8px 4px;text-align:center;font-size:11.5px;color:var(--mut);border-left:1px solid var(--line)}
+.pcard .pst button:hover{background:var(--soft);color:var(--ink)}
+.pcard .pst button:first-child{border-left:0}
 .pcard .pst b{display:block;font:800 19px/1.1 Manrope,sans-serif;color:var(--ink)}
 .pcard .pst .r b{color:var(--red)}
 .pcard .list{border:0;border-radius:0}
@@ -550,6 +551,7 @@ textarea{min-height:80px;resize:vertical}
 .quick input,.capture input{min-width:0}
 .tgrid,.fgrid,.spaces,.team{grid-template-columns:minmax(0,1fr)}
 .pcard .pst{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fum{flex-direction:column-reverse}.fum .btn{justify-content:center;width:100%;margin:0!important}
 .toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
 .ov{padding:12px 10px}
 }
@@ -604,6 +606,7 @@ function settingsModal(){const p=themePref();const o=(k,n,d,c)=>`<button type="b
  <div><h3 style="font-size:16px;margin-bottom:4px">Avisos de seguimiento</h3><p class="hint" style="margin-bottom:6px">Ventanas que te preguntan cómo van tus tareas. Aparecen mientras la app está abierta.</p>
  <label class="cfgr"><span>Preguntarme por mis tareas<small>Con horario: 5 min después de la hora de fin. Sin horario: en la revisión del día.</small></span><input type="checkbox" id="cfg-on"${cfg().on?' checked':''}></label>
  <label class="cfgr"><span>Hora de la revisión del día<small>Para las tareas sin horario: ¿terminada o se reagenda?</small></span><input type="time" id="cfg-hr" value="${esc(cfg().hr)}"></label>
+ <label class="cfgr"><span>Preguntar si requiere seguimiento<small>Al terminar una tarea: ¿se cierra o se abre otra tarea para lo que sigue?</small></span><input type="checkbox" id="cfg-fu"${cfg().fu?' checked':''}></label>
  <div class="cfgr"><span>Revisar ahora<small>${dueDaily().length} tarea${dueDaily().length===1?'':'s'} de hoy o vencidas por revisar</small></span><button type="button" class="btn sm" data-revnow>Revisar ahora</button></div></div></div>
  <div class="mf"><span class="sp"></span><button type="button" class="btn pri" data-close>Listo</button></div>`,'#ea580c')}
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -735,7 +738,34 @@ function saveTask(n,old){
  if(n.estado==='hecho'&&(!old||old.estado!=='hecho')&&n.rep){
   const nx={...n,id:uid(),estado:'pend',fecha:nextDate(n),creado:Date.now(),by:ME.id||null,coms:[],ej:false,subs:(n.subs||[]).map(s=>({...s,ok:false}))};delete nx.doneAt;delete nx.doneBy;delete nx.gcal;
   put('tasks',nx);toast('Tarea terminada. La siguiente quedó para el '+fmtDay(nx.fecha)+'.');return true}
+ if(n.estado==='hecho'&&(!old||old.estado!=='hecho')&&cfg().fu)queueFU(n.id);
  return false;
+}
+/* ---------- pregunta de seguimiento al terminar una tarea ---------- */
+const FUQ=[];let fuTask=null;
+function queueFU(id){if(!FUQ.includes(id))FUQ.push(id);setTimeout(nextFU,450)}
+function nextFU(){
+ if(fuTask||$('#ov').classList.contains('show'))return;
+ let t=null;while(FUQ.length&&!t){const id=FUQ.shift();t=S.tasks.find(x=>x.id===id&&x.estado==='hecho')||null}
+ if(t)fuModal(t);
+}
+function fuModal(t){
+ fuTask=t;const tom=ymd(addDays(new Date(),1)),sp=spaceOf(t);
+ openM(`<div class="mh"><h2>¿Requiere seguimiento?</h2><button type="button" class="x" data-fu="close" aria-label="Cerrar">${IC.x}</button></div>
+ <div class="mb"><p class="hint" style="margin:0">Terminaste <b style="color:var(--ink)">“${esc(t.titulo)}”</b> (${esc(sp.name)}). ¿Quedaron en algo más que cumplir?</p>
+ <label>¿Qué sigue? (opcional)<input id="fu-tit" placeholder="Ej. Enviar la cotización firmada" autocomplete="off"></label>
+ <label>¿Para cuándo?<input id="fu-fecha" type="date" value="${tom}"></label></div>
+ <div class="mf fum"><button type="button" class="btn" data-fu="close">${IC.checkL}No, se cierra</button><button type="button" class="btn pri" data-fu="open">${IC.plus}Sí, abrir tarea de seguimiento</button></div>`,'#16a34a');
+}
+function fuAct(a){
+ const t0=fuTask,t=t0&&S.tasks.find(x=>x.id===t0.id&&x.estado==='hecho');fuTask=null;
+ if(a==='open'&&t){
+  const tit=($('#fu-tit')?.value||'').trim(),f=$('#fu-fecha')?.value||'';
+  const nx={id:uid(),sp:t.sp,fd:t.fd||'',titulo:tit||'Seguimiento: '+t.titulo,estado:'pend',prio:t.prio||'n',fecha:f,hora:'',resp:t.resp||'',tel:t.tel||'',
+   notas:'Seguimiento de “'+t.titulo+'” (terminada el '+fmtDay(ymd(new Date(t.doneAt||Date.now())))+').',tags:[...(t.tags||[])],comp:[...(t.comp||[])],subs:[],coms:[],creado:Date.now(),by:ME.id||null,prev:t.id};
+  closeM();put('tasks',nx);toast('Tarea de seguimiento creada'+(f?' para el '+fmtDay(f):'')+'.');
+ }else{closeM();toast('Listo, la tarea queda cerrada.')}
+ setTimeout(nextFU,350);
 }
 function setDone(t,done){const n={...t,estado:done?'hecho':'pend'};if(!done)delete n.doneAt;if(!saveTask(n,t)&&done)toast('Tarea terminada.',()=>put('tasks',{...t}))}
 
@@ -835,7 +865,6 @@ function fStats(ts){const live=ts.filter(t=>!isHist(t));const n={pend:0,prog:0,h
 const stk=n=>{const tot=n.pend+n.prog+n.hecho;return `<div class="stk" title="${n.pend} por hacer · ${n.prog} en proceso · ${n.hecho} hechas">${tot?ST.map(([k,,c])=>n[k]?`<i style="width:${n[k]/tot*100}%;background:${c}"></i>`:'').join(''):''}</div>`};
 function ovSpace(sp,all){
  const c=okColor(sp.color),fds=folders(sp),st=fStats(all);
- const K=(n,l,extra='',cls='')=>`<div class="kpi${cls}"><b>${n}</b><span>${l}</span>${extra}</div>`;
  const fcard=(f,ts)=>{const s=fStats(ts),fc=f.color||c,top=s.open.sort(sortT).slice(0,4);
   return `<div class="fcard" style="--fc:${okColor(fc)}"><div class="fh" data-gofd="${esc(f.id)}" style="cursor:pointer"><span class="fi2">${IC.folder}</span><span><b>${esc(f.name)}</b><small>${s.tot} tarea${s.tot===1?'':'s'} · ${s.open.length} pendiente${s.open.length===1?'':'s'}${s.over?` · <span style="color:var(--red)">${s.over} vencida${s.over===1?'':'s'}</span>`:''}</small></span>${ME.owner&&f.id!=='__none'?`<button class="ed" data-editfd="${esc(f.id)}" aria-label="Editar carpeta">${IC.edit}</button>`:''}</div>
   <div class="fp"><div class="l"><span>Avance</span><b>${s.avg}%</b></div><div class="bar"><i style="width:${s.avg}%;background:${okColor(fc)}"></i></div><div class="l"><span>${s.n.pend} por hacer · ${s.n.prog} en proceso · ${s.n.hecho} hechas</span></div></div>
@@ -847,7 +876,8 @@ function ovSpace(sp,all){
  if(ME.owner)cards+=`<button class="fnew" data-newfd="${esc(sp.id)}">${IC.plus}Nueva carpeta</button>`;
  const noF=!fds.length?`<div class="calbox" style="margin-bottom:14px">Organiza ${esc(sp.name)} en carpetas, como en ClickUp: cada carpeta agrupa sus tareas y muestra su avance.${ME.owner?` <button class="btn sm pri" data-sugfd="${esc(sp.id)}">${IC.spark}Crear carpetas sugeridas</button>`:''}${SUGFD[sp.id]&&ME.owner?`<br><small>${esc(SUGFD[sp.id].join(' · '))}</small>`:''}</div>`:'';
  const up=st.open.filter(t=>t.fecha).sort(sortT).slice(0,6);
- return `${exampleNote()}<div class="ovk">${K(st.open.length,'Pendientes')}${K(st.n.prog,'En proceso')}${K(st.over,'Vencidas','',st.over?' alert':'')}${K(st.n.hecho,'Terminadas')}${K(st.avg+'%','Avance del espacio',`<div class="bar"><i style="width:${st.avg}%"></i></div>`)}</div>
+ const lv=()=>all.filter(t=>!isHist(t)),nm=' · '+sp.name;
+ return `${exampleNote()}<div class="ovk">${kb('sp-open','Pendientes'+nm,()=>lv().filter(t=>t.estado!=='hecho').sort(sortT),st.open.length,'Pendientes')}${kb('sp-prog','En proceso'+nm,()=>lv().filter(t=>t.estado==='prog').sort(sortT),st.n.prog,'En proceso')}${kb('sp-over','Vencidas'+nm,()=>lv().filter(isOver).sort(sortT),st.over,'Vencidas','',st.over?' alert':'')}${kb('sp-done','Terminadas'+nm,()=>lv().filter(t=>t.estado==='hecho').sort(byDone),st.n.hecho,'Terminadas')}${kb('sp-avg','Avance de cada tarea'+nm,()=>lv().filter(t=>t.estado!=='hecho').sort((a,b)=>pct(b)-pct(a)||sortT(a,b)),st.avg+'%','Avance del espacio',`<div class="bar"><i style="width:${st.avg}%"></i></div>`)}</div>
  <div class="fhd"><h2>Carpetas</h2><span class="hint">Abre una carpeta para trabajar en sus tareas, o agrégale una tarea directamente.</span></div>${noF}
  <div class="fgrid">${cards}</div>
  <div class="two"><section><h2>Próximas fechas</h2><div class="list">${up.map(t=>row(t)).join('')||'<div class="empty">Nada con fecha próxima.</div>'}</div></section>
@@ -901,9 +931,9 @@ function vTeam(ts){
  const arr=[...P.values()].sort((a,b)=>b.me-a.me||b.ts.filter(t=>t.estado!=='hecho').length-a.ts.filter(t=>t.estado!=='hecho').length);
 
  if(!arr.length)return '<div class="list"><div class="empty">No hay tareas en esta vista.</div></div>';
- return `<p class="hint" style="margin:0 0 12px">Cada tarjeta es una persona: sus pendientes, su avance y su carga de trabajo. Las tareas propias sin responsable aparecen a tu nombre.</p><div class="tgrid">${arr.map(p=>{const o=p.ts.filter(t=>t.estado!=='hecho').sort(sortT),h=p.ts.length-o.length,v=o.filter(isOver).length,a=avgPct(p.ts),load=Math.min(1,o.length/10);
+ return `<p class="hint" style="margin:0 0 12px">Cada tarjeta es una persona: sus pendientes, su avance y su carga de trabajo. Las tareas propias sin responsable aparecen a tu nombre.</p><div class="tgrid">${arr.map((p,pi)=>{const o=p.ts.filter(t=>t.estado!=='hecho').sort(sortT),h=p.ts.length-o.length,v=o.filter(isOver).length,a=avgPct(p.ts),load=Math.min(1,o.length/10);
   return `<div class="pcard"><div class="ph2">${p.id?av(p.id):`<span class="av" style="background:#64748b">${esc(initials(p.name)||'?')}</span>`}<span><b>${esc(p.name)}${p.me&&p.name!=='Tú'?' (tú)':''}</b><small>${p.id&&member(p.id)?(member(p.id).owner?'Titular':'Invitado'):p.me?'Titular':p.name==='Sin asignar'?'Compartidas sin responsable':'Responsable (sin cuenta en la app)'}</small></span></div>
-  <div class="pst"><div><b>${o.length}</b>Pendientes</div><div><b>${o.filter(t=>t.estado==='prog').length}</b>En proceso</div><div class="${v?'r':''}"><b>${v}</b>Vencidas</div><div><b>${h}</b>Hechas</div></div>
+  <div class="pst">${[['open','Pendientes',()=>o,o.length,''],['prog','En proceso',()=>o.filter(t=>t.estado==='prog'),o.filter(t=>t.estado==='prog').length,''],['over','Vencidas',()=>o.filter(isOver),v,v?'r':''],['done','Hechas',()=>p.ts.filter(t=>t.estado==='hecho').sort(byDone),h,'']].map(([k,l,f,n,c])=>{const key='tm-'+pi+'-'+k;KP[key]=[l+' · '+p.name,f];return `<button type="button" class="${c}" data-kpi="${esc(key)}"><b>${n}</b>${l}</button>`}).join('')}</div>
   <div class="wl"><div style="display:flex;justify-content:space-between"><span>Carga de trabajo</span><b style="color:${load>.75?'var(--red)':'var(--ink)'}">${load>.75?'Alta':load>.35?'Media':'Ligera'} · ${o.length} abierta${o.length===1?'':'s'}</b></div><div class="bar"><i style="width:${Math.round(load*100)}%;background:${load>.75?'#d92d20':load>.35?'#f59e0b':'#16a34a'}"></i></div>
   <div style="display:flex;justify-content:space-between;margin-top:4px"><span>Avance promedio</span><b style="color:var(--ink)">${a}%</b></div><div class="bar"><i style="width:${a}%;background:var(--sc)"></i></div></div>
   <div class="list">${o.slice(0,6).map(t=>row(t)).join('')||'<div class="empty">Sin pendientes.</div>'}${o.length>6?`<div class="empty" style="padding:10px">y ${o.length-6} más</div>`:''}</div></div>`}).join('')}</div>`;
@@ -964,7 +994,7 @@ function viewShared(){
   <ul>${top.map(t=>`<li data-open="${esc(t.id)}"><span>${esc(t.titulo)}</span><span class="avs">${(t.comp||[]).slice(0,3).map(av).join('')}</span>${pbar(pct(t))}</li>`).join('')||'<li class="none">Sin pendientes.</li>'}${s2.open.length>4?`<li class="none">y ${s2.open.length-4} más…</li>`:''}</ul>
   <div class="ff"><button class="btn sm" data-gofd="${esc(x.id)}">${IC.list}Ver tareas</button><button class="btn sm" data-newshared data-nsp="${esc(x.id)}">${IC.plusS}Compartida</button></div></div>`}).join('');
  return header({title:'Tareas compartidas',sub:hsub,color:SHC,sq:IC.shareL,acts})+tabs+
- `<div class="content" style="--sc:${SHC}"><div class="ovk"><div class="kpi"><b>${st.open.length}</b><span>Pendientes</span></div><div class="kpi"><b>${st.n.prog}</b><span>En proceso</span></div><div class="kpi${st.over?' alert':''}"><b>${st.over}</b><span>Vencidas</span></div><div class="kpi"><b>${st.n.hecho}</b><span>Terminadas</span></div><div class="kpi"><b>${st.avg}%</b><span>Avance del equipo</span><div class="bar"><i style="width:${st.avg}%"></i></div></div></div>
+ `<div class="content" style="--sc:${SHC}"><div class="ovk">${kb('sh-open','Compartidas pendientes',()=>ts.filter(t=>!isHist(t)&&t.estado!=='hecho').sort(sortT),st.open.length,'Pendientes')}${kb('sh-prog','Compartidas en proceso',()=>ts.filter(t=>t.estado==='prog').sort(sortT),st.n.prog,'En proceso')}${kb('sh-over','Compartidas vencidas',()=>ts.filter(t=>!isHist(t)&&isOver(t)).sort(sortT),st.over,'Vencidas','',st.over?' alert':'')}${kb('sh-done','Compartidas terminadas',()=>ts.filter(t=>!isHist(t)&&t.estado==='hecho').sort(byDone),st.n.hecho,'Terminadas')}${kb('sh-avg','Avance de cada compartida',()=>ts.filter(t=>!isHist(t)&&t.estado!=='hecho').sort((a,b)=>pct(b)-pct(a)||sortT(a,b)),st.avg+'%','Avance del equipo',`<div class="bar"><i style="width:${st.avg}%"></i></div>`)}</div>
  ${spCards?`<div class="fhd"><h2>Por espacio</h2><span class="hint">Cada espacio funciona como una carpeta de tareas compartidas.</span></div><div class="fgrid">${spCards}</div>`:''}
  <h2>Equipo</h2>${S.members.length?`<div class="team">${team}</div>`:`<div class="calbox">${ME.owner?'Aún no hay nadie en tu equipo. Usa “Invitar”: cuando la persona abra la app y se registre, podrás asignarle tareas desde el botón “Compartir” de cada tarea.':'Aún no hay más personas en el equipo.'}</div>`}
  ${groups||`<div class="list"><div class="empty">${S.shr.length?'No hay pendientes con este filtro.':'Todavía no hay tareas compartidas. Abre cualquier tarea y usa el botón “Compartir”.'}</div></div>`}
@@ -979,7 +1009,11 @@ function viewInbox(){
  <section><h2>Para mañana</h2>${man.length?`<div class="list">${man.map(t=>row(t,true)).join('')}</div>`:'<div class="list"><div class="empty">Nada programado para mañana todavía.</div></div>'}</section></div></div>`;
 }
 
+const KP={};
+const byDone=(a,b)=>(b.doneAt||0)-(a.doneAt||0);
+function kb(key,title,fn,n,l,extra='',cls='',color=''){KP[key]=[title,fn];return `<button type="button" class="kpi${cls}" data-kpi="${esc(key)}"><b${color?` style="color:${color}"`:''}>${n}</b><span>${l}</span>${extra}<span class="go">Ver cuáles</span></button>`}
 function kpiTasks(k){
+ if(KP[k]){const [t,f]=KP[k];return[t,f()]}
  const open=S.tasks.filter(t=>t.estado!=='hecho');
  if(k==='open')return['Todas las pendientes',open.sort(sortT)];
  if(k==='over')return['Tareas vencidas',open.filter(isOver).sort(sortT)];
@@ -1011,7 +1045,6 @@ function viewDash(){
  const all=S.tasks.filter(t=>!isHist(t)),open=all.filter(t=>t.estado!=='hecho');
  const sps=[...spaces()];if(all.some(t=>!S.spaces.some(s=>s.id===t.sp)))sps.push({id:'__x',name:'Bandeja',color:'#64748b'});
  const inSp=(t,s)=>s.id==='__x'?!S.spaces.some(x=>x.id===t.sp):t.sp===s.id;
- const K=(n,l,c)=>`<div class="kpi"><b style="color:${c||'inherit'}">${n}</b><span>${l}</span></div>`;
  const acts=`${searchBox()}<button class="btn pri" data-new="">${IC.plus}Nueva tarea</button>`;
  const secs=sps.map(s=>{
   const c=okColor(s.color),st=all.filter(t=>inSp(t,s)),ts=st.filter(t=>keep(t)&&match(t));
@@ -1028,7 +1061,7 @@ function viewDash(){
   <div class="dbody">${body}</div></section>`}).join('');
  const hoy=all.filter(doneToday).length;
  return header({title:'Dashboard',sub:'Todas tus tareas, separadas por espacio',sq:IC.dash,acts})+
- `<div class="content"><div class="kpis">${K(open.length,'Pendientes')}${K(open.filter(t=>t.estado==='prog').length,'En proceso','#2563eb')}${K(open.filter(isOver).length,'Vencidas','var(--red)')}${K(hoy,'Terminadas hoy','#16a34a')}</div>
+ `<div class="content"><div class="kpis">${kb('d-open','Todas las pendientes',()=>open.slice().sort(sortT),open.length,'Pendientes')}${kb('d-prog','Tareas en proceso',()=>open.filter(t=>t.estado==='prog').sort(sortT),open.filter(t=>t.estado==='prog').length,'En proceso','','','#2563eb')}${kb('d-over','Tareas vencidas',()=>open.filter(isOver).sort(sortT),open.filter(isOver).length,'Vencidas','','','var(--red)')}${kb('d-hoy','Terminadas hoy',()=>all.filter(doneToday).sort(byDone),hoy,'Terminadas hoy','','','#16a34a')}</div>
  <div class="dbar"><button class="chip${flt==='act'?' on':''}" data-dflt="act">Pendientes y hechas hoy</button><button class="chip${flt==='hechas'?' on':''}" data-dflt="hechas">Solo terminadas</button><button class="chip${flt==='todas'?' on':''}" data-dflt="todas">Todas</button><span class="sp2"></span><button class="chip" data-dall="1">Abrir todos</button><button class="chip" data-dall="0">Cerrar todos</button></div>
  <p class="hint" style="margin:0 0 16px">Marca el cuadro de una tarea o de un paso del checklist: se guarda la fecha y la hora exacta en que lo marcaste.</p>
  ${secs||'<div class="empty">Aún no hay tareas.</div>'}</div>`;
@@ -1124,7 +1157,6 @@ function viewAnalysis(){
  const tot=scope.length,pctAll=tot?Math.round(scope.filter(t=>t.estado==='hecho').length/tot*100):0;
  const lead=P.doneList.filter(t=>t.creado);const avgLead=lead.length?(lead.reduce((a,t)=>a+(t.doneAt-t.creado),0)/lead.length/DAY).toFixed(1):'—';
  const ch=(a,b,suf='')=>b===null||a===null?'':`<span class="ch ${a>=b?'up':'dn'}">${a>=b?'+':''}${a-b}${suf} vs. ${N} días antes</span>`;
- const K=(n,l,extra='',cls='',k='')=>`<${k?'button':'div'} class="kpi${cls}"${k?` data-kpi="${k}"`:''}><b>${n}</b><span>${l}</span>${extra}${k?'<span class="go">Ver cuáles</span>':''}</${k?'button':'div'}>`;
  const spList=[...spaces(),...(S.tasks.some(t=>t.sp==='inbox')?[INBOX]:[])];
  const shown=S.asp?spList.filter(s=>s.id===S.asp):spList;
  const bySp=shown.map(s=>{const a=S.tasks.filter(t=>t.sp===s.id);return{s,h:a.filter(t=>t.estado==='hecho').length,p:a.filter(t=>t.estado==='prog').length,q:a.filter(t=>t.estado==='pend').length,n:a.length,d:a.filter(t=>t.doneAt&&t.doneAt>=P.start).length}}).filter(x=>x.n);
@@ -1150,7 +1182,7 @@ function viewAnalysis(){
  const acts=`<div class="seg">${[7,30,90].map(n=>`<button class="${N===n?'on':''}" data-per="${n}">${n} días</button>`).join('')}</div><select id="asp" aria-label="Filtrar por espacio"><option value="">Todos los espacios</option>${spList.map(s=>`<option value="${esc(s.id)}"${S.asp===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
  return header({title:'Análisis',sub:(S.asp?(spList.find(s=>s.id===S.asp)?.name||'')+' · ':'Todos los espacios · ')+'últimos '+N+' días',acts,sq:IC.chart,color:'#2563eb'})+
  `<div class="content" style="--sc:#2563eb">${exampleNote()}<h2 class="finding">${finding}</h2>
- <div class="kpis">${K(P.done,'Terminadas',ch(P.done,prevDone.length))}${K(P.avg,'Promedio por día')}${K(P.ontime===null?'—':P.ontime+'%','Cumplidas a tiempo',ch(P.ontime,prevOn,' pts'))}${K(P.created,'Tareas nuevas')}${K(pctAll+'%','Avance general')}${K(over.length,'Vencidas ahora','',over.length?' alert':'','over')}${K(avgLead,'Días promedio para terminar')}${K(P.streak,'Días seguidos cumpliendo')}</div>
+ <div class="kpis">${kb('a-done','Terminadas en '+N+' días',()=>P.doneList.slice().sort(byDone),P.done,'Terminadas',ch(P.done,prevDone.length))}${kb('a-avg','Terminadas en '+N+' días',()=>P.doneList.slice().sort(byDone),P.avg,'Promedio por día')}${kb('a-ontime','Terminadas a tiempo en '+N+' días',()=>P.doneList.filter(t=>t.fecha&&t.doneAt<=endOf(t.fecha)).sort(byDone),P.ontime===null?'—':P.ontime+'%','Cumplidas a tiempo',ch(P.ontime,prevOn,' pts'))}${kb('a-new','Tareas nuevas en '+N+' días',()=>scope.filter(t=>t.creado&&t.creado>=P.start).sort((a,b)=>b.creado-a.creado),P.created,'Tareas nuevas')}${kb('a-pct','Tareas pendientes y su avance',()=>open.slice().sort((a,b)=>pct(b)-pct(a)||sortT(a,b)),pctAll+'%','Avance general')}${kb('a-over','Tareas vencidas',()=>over.slice().sort(sortT),over.length,'Vencidas ahora','',over.length?' alert':'')}${kb('a-lead','Terminadas, de la más tardada a la más rápida',()=>lead.slice().sort((a,b)=>(b.doneAt-b.creado)-(a.doneAt-a.creado)),avgLead,'Días promedio para terminar')}${kb('a-streak','Terminadas en tu racha de días seguidos',()=>{const ds=new Set();let d=new Date();const has=new Set(scope.filter(t=>t.doneAt).map(t=>ymd(new Date(t.doneAt))));if(!has.has(ymd(d)))d=addDays(d,-1);while(has.has(ymd(d))){ds.add(ymd(d));d=addDays(d,-1)}return scope.filter(t=>t.doneAt&&ds.has(ymd(new Date(t.doneAt)))).sort(byDone)},P.streak,'Días seguidos cumpliendo')}</div>
  <section class="panel"><h3>Lo que dice tu análisis</h3><p class="ph">Conclusiones automáticas con tus datos.</p><ul class="ins">${ins.map(([c,i,t])=>`<li class="${c}"><span class="ic">${i}</span><span>${t}</span></li>`).join('')}</ul></section>
  <section class="panel"><h3>Tareas nuevas y terminadas por día</h3><p class="ph">Si la línea va por arriba de las barras, entra más trabajo del que sale.</p>
  <div class="legend"><span><i style="background:var(--blue)"></i>Terminadas</span><span><i class="ln" style="background:var(--mut)"></i>Nuevas</span></div>
@@ -1294,7 +1326,7 @@ async function toCal(t){
 
 /* ---------- modales ---------- */
 function openM(html,color){$('#modal').innerHTML=html;$('#modal').style.setProperty('--mc',okColor(color||'#ea580c'));$('#ov').classList.add('show')}
-function closeM(){$('#ov').classList.remove('show');editing=spaceEdit=listModal=null;if(ckTask){RV.snz[ckTask.id]=Date.now()+30*6e4;saveRV();ckTask=null}if(revBusy){RV.day=today();saveRV();revBusy=false}setTimeout(()=>{try{checkRev()}catch(e){}},1500)}
+function closeM(){$('#ov').classList.remove('show');editing=spaceEdit=listModal=null;fuTask=null;if(FUQ.length)setTimeout(nextFU,350);if(ckTask){RV.snz[ckTask.id]=Date.now()+30*6e4;saveRV();ckTask=null}if(revBusy){RV.day=today();saveRV();revBusy=false}setTimeout(()=>{try{checkRev()}catch(e){}},1500)}
 function openList(k,refresh){
  listModal=k;let title,body;
  if(k==='juntas'){title='Juntas de hoy';const ev=(S.events||[]).filter(e=>e.day===today());body=ev.length?ev.map(evRow).join(''):`<p class="hint">${S.cal==='ok'?'No tienes juntas hoy en Google Calendar.':'Google Calendar no está conectado en esta vista.'}</p>`}
@@ -1412,7 +1444,7 @@ document.addEventListener('pointermove',e=>{const el=e.target.closest?.('[data-t
 /* ---------- avisos de seguimiento ---------- */
 let RV={};try{RV=JSON.parse(localStorage.getItem('cm-rev')||'{}')}catch(e){}RV.asked=RV.asked||{};RV.snz=RV.snz||{};
 const saveRV=()=>{try{localStorage.setItem('cm-rev',JSON.stringify(RV))}catch(e){}};
-const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem('cm-cfg')||'{}')}catch(e){}return{on:c.on!==false,hr:c.hr||'18:00'}};
+const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem('cm-cfg')||'{}')}catch(e){}return{on:c.on!==false,hr:c.hr||'18:00',fu:c.fu!==false}};
 const setCfg=o=>{try{localStorage.setItem('cm-cfg',JSON.stringify({...cfg(),...o}))}catch(e){}};
 const hm=s=>{const [h,m]=String(s||'0:0').split(':').map(Number);return[h||0,m||0]};
 const endAt=t=>{if(!t.fecha||!t.hora)return null;const d=parseDay(t.fecha);if(t.fin&&t.fin>t.hora){const [h,m]=hm(t.fin);d.setHours(h,m)}else{const [h,m]=hm(t.hora);d.setHours(h,m+estDur(t).m)}return +d};
@@ -1509,7 +1541,7 @@ document.addEventListener('click',e=>{
  if(e.target.id==='qm-d'){try{e.target.showPicker()}catch(x){}return}
  if(!e.target.closest('#qm,[data-qm]'))closeQM();
  if(e.target===$('#ov')){closeM();return}
- const el=e.target.closest('[data-av],[data-gexp],[data-gxdl],[data-gxsh],[data-view],[data-menu],[data-newspace],[data-invite],[data-logout],[data-mode],[data-new],[data-done],[data-open],[data-close],[data-deltask],[data-gcal],[data-seed],[data-editspace],[data-delspace],[data-color],[data-copyinv],[data-clearej],[data-wk],[data-sync],[data-jump],[data-kpi],[data-capday],[data-per],[data-addsub],[data-delsub],[data-addcom],[data-sharedd],[data-cf],[data-newshared],[data-install],[data-fd],[data-gofd],[data-editfd],[data-newfd],[data-sugfd],[data-selday],[data-mo],[data-gw],[data-sort],[data-fcolor],[data-delfd],[data-avq],[data-settings],[data-themeset],[data-ck],[data-cksnz],[data-ckprog],[data-ckrs],[data-ckopen],[data-rv],[data-rvall],[data-rvclose],[data-revnow],[data-qm],[data-qa],[data-dur],[data-autoh],[data-dsub],[data-dcol],[data-dflt],[data-dall],[data-dopen],a,select,input,label');
+ const el=e.target.closest('[data-av],[data-gexp],[data-gxdl],[data-gxsh],[data-view],[data-menu],[data-newspace],[data-invite],[data-logout],[data-mode],[data-new],[data-done],[data-open],[data-close],[data-deltask],[data-gcal],[data-seed],[data-editspace],[data-delspace],[data-color],[data-copyinv],[data-clearej],[data-wk],[data-sync],[data-jump],[data-kpi],[data-fu],[data-capday],[data-per],[data-addsub],[data-delsub],[data-addcom],[data-sharedd],[data-cf],[data-newshared],[data-install],[data-fd],[data-gofd],[data-editfd],[data-newfd],[data-sugfd],[data-selday],[data-mo],[data-gw],[data-sort],[data-fcolor],[data-delfd],[data-avq],[data-settings],[data-themeset],[data-ck],[data-cksnz],[data-ckprog],[data-ckrs],[data-ckopen],[data-rv],[data-rvall],[data-rvclose],[data-revnow],[data-qm],[data-qa],[data-dur],[data-autoh],[data-dsub],[data-dcol],[data-dflt],[data-dall],[data-dopen],a,select,input,label');
  if(ddOpen&&!e.target.closest('.shr')){ddOpen=false;const dd=$('#dd');if(dd)dd.hidden=true}
  if(!el){if($('#side').classList.contains('open')&&!e.target.closest('#side'))$('#side').classList.remove('open');return}
  if(['A','SELECT','INPUT','LABEL'].includes(el.tagName))return;
@@ -1561,6 +1593,7 @@ document.addEventListener('click',e=>{
  if('themeset' in d){applyTheme(d.themeset);render();settingsModal();toast(d.themeset==='dark'?'Tema oscuro activado.':d.themeset==='light'?'Tema claro activado.':'El tema sigue al de tu dispositivo.');return}
  if('new' in d){const t=newTask(d.new);if(d.nfd)t.fd=d.nfd;if(d.nday)t.fecha=d.nday;return taskModal(t)}
  if('kpi' in d)return openList(d.kpi);
+ if('fu' in d)return fuAct(d.fu);
  if('capday' in d){S.cap=$('#capin').value;S.capDay=d.capday;return render()}
  if('per' in d){S.per=Number(d.per);saveUI();return render()}
  if('dsub' in d){const [id,i]=d.dsub.split('|');return dSub(id,Number(i))}
@@ -1617,6 +1650,7 @@ document.addEventListener('change',e=>{
  if(id==='qm-d'){if(el.value)qAct('d:'+el.value);return}
  if(el.dataset.rvdate){if(el.value)rvAct(el.dataset.rvdate,'date',el.value);return}
  if(id==='cfg-on'){setCfg({on:el.checked});toast(el.checked?'Avisos de seguimiento activados.':'Avisos de seguimiento apagados.');return}
+ if(id==='cfg-fu'){setCfg({fu:el.checked});toast(el.checked?'Pregunta de seguimiento activada.':'Pregunta de seguimiento apagada.');return}
  if(id==='cfg-hr'){setCfg({hr:el.value||'18:00'});RV.day='';saveRV();toast('Revisión del día a las '+(el.value||'18:00')+'.');return}
  if(id==='f-sp'&&$('#f-fd')){$('#f-fd').innerHTML=fdOpts(el.value,'')}
  if(id==='f-estado'&&$('#f-av')&&!(editing?.subs||[]).length){const r=$('#f-av');if(el.value==='hecho')r.value=100;else if(Number(r.value)>=100)r.value=el.value==='prog'?50:0;drawAv()}else if(id==='f-estado')drawAv()
