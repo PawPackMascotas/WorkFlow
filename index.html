@@ -1600,7 +1600,7 @@ const themeObs=new MutationObserver(()=>{const p=themePref(),r=document.document
 /* ---------- arranque ---------- */
 /* ---------- inicio de sesión (3 usuarios) ----------
  Para cambiar nombres o contraseñas: edita USERS. "h" es el SHA-256 de "muli:"+contraseña. */
-const USERS=[{id:"u1",name:"Usuario 1",h:"86c7c4f262e295139130e5c57f69ae0015601d286b2712d9bbc02db272036434"},{id:"u2",name:"Usuario 2",h:"c3aacadc83d0b69e52f7d3b274734a6b01ab81ee8cacc46fedb40bf3f9c84962"},{id:"u3",name:"Usuario 3",h:"1069993b8fc8247cede7b98014fa7d183e371a59f1b03ac80f912f7f50738d24"}];
+const USERS=[{id:"u1",name:"Ricardo",h:"86c7c4f262e295139130e5c57f69ae0015601d286b2712d9bbc02db272036434"},{id:"u2",name:"Morelia",h:"c3aacadc83d0b69e52f7d3b274734a6b01ab81ee8cacc46fedb40bf3f9c84962"},{id:"u3",name:"Lulu",h:"1069993b8fc8247cede7b98014fa7d183e371a59f1b03ac80f912f7f50738d24"}];
 let LOGIN=null;
 const dataKey=()=>'cm-data'+(LOGIN?':'+LOGIN.id:'');
 async function pwHash(pw){const b=new TextEncoder().encode('muli:'+pw);if(crypto?.subtle){const d=await crypto.subtle.digest('SHA-256',b);return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}return''}
